@@ -2,7 +2,7 @@
 
 ## Philosophy
 
-Documentation is not optional—it is a critical component of code quality and project sustainability. Every piece of code written for the Dwellware project must be thoroughly documented with the assumption that another developer will need to understand, maintain, and extend the work.
+Documentation is not optional. It is a critical component of code quality and long-term sustainability. Every piece of code must be thoroughly documented with the assumption that another developer will need to understand, maintain, and extend the work.
 
 **Core Principle**: Code without proper documentation is incomplete code.
 
@@ -10,7 +10,7 @@ Documentation is not optional—it is a critical component of code quality and p
 
 ### Mandatory Documentation for ALL Code Entities
 
-Every single code entity across the entire project must include documentation:
+Every single code entity across the entire codebase must include documentation:
 
 - **Classes and Interfaces**: Purpose, usage patterns, and relationships
 - **Functions and Methods**: Parameters, return values, side effects, and examples
@@ -26,105 +26,162 @@ Every single code entity across the entire project must include documentation:
 
 ### Dart/Flutter Documentation
 
-Use Dartdoc format with triple slashes (`///`) for all public and private entities:
+Use Dartdoc format with triple slashes (`///`) for all public and private entities. The examples follow the Flutter coding standards: state lives in a controller and changes through `setState()`, services hold no screen state, every variable has an explicit type, constructors use the primary-constructor syntax (`const new(...)`), and nothing is `dynamic`.
 
 ```dart
-/// Manages the lifecycle and state of household applications.
-/// 
-/// This controller handles application creation, modification, deployment,
-/// and monitoring. It serves as the primary interface between the UI and
-/// the backend orchestration services.
-class ApplicationController extends ChangeNotifier {
-  /// The API service used for backend communication.
-  /// 
-  /// This service handles all HTTP requests to the orchestrator backend
-  /// and manages authentication, retries, and error handling.
-  final ApiService _apiService;
+/// Sends task requests to the backend and returns typed results.
+///
+/// This service is the only class that talks to the backend about tasks, so
+/// controllers never call the API directly. It holds no screen state. The
+/// controller that calls it owns the state and decides how to show failures.
+class TaskService {
+  /// Creates a service that sends its requests with [apiClient].
+  ///
+  /// The [apiClient] must be initialized before it is passed to this
+  /// constructor.
+  const new(this.apiClient);
 
-  /// WebSocket service for receiving real-time progress updates.
-  /// 
-  /// Automatically reconnects on connection loss and buffers messages
-  /// during temporary disconnections.
-  final WebSocketService _webSocketService;
+  /// The client used for backend communication.
+  ///
+  /// This client handles all HTTP requests to the backend and manages
+  /// authentication, retries, and error handling.
+  final ApiClient apiClient;
 
-  /// List of all applications currently managed by this controller.
-  /// 
-  /// Applications are sorted by creation date (newest first) and
-  /// automatically updated when backend state changes.
-  List<Application> _applications = [];
-
-  /// Whether the controller is currently loading data from the backend.
-  /// 
-  /// Used by UI components to show loading indicators and prevent
-  /// duplicate requests during ongoing operations.
-  bool _isLoading = false;
-
-  /// Current error message, if any operation has failed.
-  /// 
-  /// Null when no error is present. Automatically cleared when
-  /// a successful operation completes.
-  String? _error;
-
-  /// Creates a new application controller with required services.
-  /// 
-  /// Both [apiService] and [webSocketService] must be properly initialized
-  /// before passing to this constructor.
-  /// 
-  /// Throws [ArgumentError] if either service is null.
-  ApplicationController(this._apiService, this._webSocketService) {
-    ArgumentError.checkNotNull(_apiService, 'apiService');
-    ArgumentError.checkNotNull(_webSocketService, 'webSocketService');
-    _initializeWebSocketListeners();
+  /// Fetches all tasks for the signed-in user, newest first.
+  ///
+  /// Returns a [Future<List<Task>>] that completes with the tasks sorted by
+  /// creation date with the most recently created task first.
+  ///
+  /// Throws:
+  /// * [NetworkException] if backend communication fails
+  Future<List<Task>> fetchTasks() async {
+    // Implementation details...
   }
 
-  /// Returns an immutable view of all applications.
-  /// 
-  /// Applications are automatically sorted by creation date with
-  /// the most recently created applications first.
-  List<Application> get applications => List.unmodifiable(_applications);
-
-  /// Whether the controller is currently performing a loading operation.
-  /// 
-  /// UI components should show loading indicators when this is true
-  /// and disable user interactions that could conflict with ongoing operations.
-  bool get isLoading => _isLoading;
-
-  /// Current error message from the most recent failed operation.
-  /// 
-  /// Returns null when no error is present. Error messages are
-  /// user-friendly and suitable for display in the UI.
-  String? get error => _error;
-
-  /// Creates a new application based on the user's natural language request.
-  /// 
-  /// This method processes the [userRequest] through the conversation system,
-  /// generates a specification, and initiates the development process.
-  /// 
+  /// Creates a new task with the given [title].
+  ///
   /// Parameters:
-  /// * [userRequest] - Natural language description of the desired application
-  /// * [conversationId] - Optional ID to continue an existing conversation
-  /// 
-  /// Returns a [Future<Application>] that completes when the application
-  /// is successfully queued for development.
-  /// 
+  /// * [title] - Short description of the task
+  /// * [projectId] - Optional ID of the project that the task belongs to
+  ///
+  /// Returns a [Future<Task>] that completes with the stored task.
+  ///
   /// Throws:
-  /// * [ValidationException] if the user request is invalid or incomplete
+  /// * [ValidationException] if the title is empty or too long
   /// * [NetworkException] if backend communication fails
-  /// * [QuotaException] if the user has reached their application limit
-  Future<Application> createApplication(
-    String userRequest, {
-    String? conversationId,
+  /// * [QuotaException] if the user has reached their task limit
+  Future<Task> createTask(
+    String title, {
+    String? projectId,
   }) async {
     // Implementation details...
   }
+}
+```
 
-  /// Initializes WebSocket listeners for real-time updates.
-  /// 
-  /// Sets up handlers for progress updates, status changes, and error
-  /// notifications. Automatically attempts reconnection on connection loss.
-  void _initializeWebSocketListeners() {
-    // Implementation details...
+State lives in a controller and changes through `setState()`. The controller extends `State` for its route, owns every value the screen displays, and calls a stateless service for data:
+
+```dart
+/// Holds the state of the task list screen and handles the user's actions.
+///
+/// This controller loads the tasks when the screen opens, adds a task when the
+/// user submits one, and records any failure so that the view can show it. It
+/// owns all of the screen's state. The view only reads these values.
+class TaskListController extends State<TaskListRoute> {
+  /// The tasks shown on the screen, newest first.
+  ///
+  /// Replaced, never modified in place, so that each change goes through
+  /// [setState].
+  List<Task> tasks = <Task>[];
+
+  /// Whether a request to the backend is in progress.
+  ///
+  /// The view shows a loading indicator and disables the submit button while
+  /// this is true, which prevents duplicate requests.
+  bool isLoading = false;
+
+  /// The failure from the most recent request, or null if it succeeded.
+  ///
+  /// The view maps this error's code to a localized message. Cleared when the
+  /// next request starts.
+  TaskException? error;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Start loading without waiting, because initState cannot be async.
+    unawaited(_loadTasks());
   }
+
+  /// Loads the user's tasks and stores them in [tasks].
+  ///
+  /// Sets [isLoading] while the request runs and records any failure in
+  /// [error].
+  Future<void> _loadTasks() async {
+    setState(() {
+      isLoading = true;
+      error = null;
+    });
+
+    try {
+      final List<Task> loadedTasks = await widget.taskService.fetchTasks();
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        tasks = loadedTasks;
+        isLoading = false;
+      });
+    } on TaskException catch (exception) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        error = exception;
+        isLoading = false;
+      });
+    }
+  }
+
+  /// Creates a task from the title the user submitted and adds it to [tasks].
+  ///
+  /// Parameter [title] is the text the user entered. A failure is recorded in
+  /// [error] and leaves [tasks] unchanged.
+  Future<void> onTaskSubmitted(String title) async {
+    setState(() {
+      isLoading = true;
+      error = null;
+    });
+
+    try {
+      final Task createdTask = await widget.taskService.createTask(title);
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        tasks = <Task>[createdTask, ...tasks];
+        isLoading = false;
+      });
+    } on TaskException catch (exception) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        error = exception;
+        isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => TaskListView(this);
 }
 ```
 
@@ -134,116 +191,113 @@ Use JSDoc format for all TypeScript code:
 
 ```typescript
 /**
- * Orchestrates the development and deployment of user-requested applications.
- * 
- * This service manages the complete lifecycle from user request to deployed
- * application, including specification generation, Kiro integration, and
- * container deployment.
+ * Schedules tasks and tracks them until they finish.
+ *
+ * This service manages the complete lifecycle from a task request to a
+ * completed task, including validation, scheduling, and notification.
  */
-export class ApplicationOrchestrator {
+export class TaskScheduler {
   /**
    * API client for communicating with external services.
-   * 
-   * Handles authentication, rate limiting, and retry logic for all
-   * external API calls including Kiro development sessions.
+   *
+   * Handles authentication, rate limiting, and retry logic for all external
+   * API calls.
    */
   private readonly apiClient: ApiClient;
 
   /**
-   * Service for managing Amazon Kiro development sessions.
-   * 
-   * Provides headless development capabilities with progress monitoring
-   * and artifact collection.
+   * Service for notifying users about task progress.
+   *
+   * Sends a message when a task starts, finishes, or fails.
    */
-  private readonly kiroService: KiroService;
+  private readonly notificationService: NotificationService;
 
   /**
-   * In-memory cache of active development jobs.
-   * 
+   * In-memory cache of active jobs.
+   *
    * Maps job IDs to their current status and progress information.
    * Automatically cleaned up when jobs complete or fail.
    */
-  private readonly activeJobs = new Map<string, DevelopmentJob>();
+  private readonly activeJobs = new Map<string, ScheduledJob>();
 
   /**
-   * Creates a new application orchestrator with required dependencies.
-   * 
+   * Creates a new task scheduler with required dependencies.
+   *
    * @param apiClient - Configured API client for external service communication
-   * @param kiroService - Service for managing Kiro development sessions
+   * @param notificationService - Service for notifying users about progress
    * @throws {Error} If either dependency is null or undefined
    */
-  constructor(apiClient: ApiClient, kiroService: KiroService) {
+  constructor(apiClient: ApiClient, notificationService: NotificationService) {
     if (!apiClient) {
       throw new Error('apiClient is required');
     }
-    if (!kiroService) {
-      throw new Error('kiroService is required');
+    if (!notificationService) {
+      throw new Error('notificationService is required');
     }
-    
+
     this.apiClient = apiClient;
-    this.kiroService = kiroService;
+    this.notificationService = notificationService;
   }
 
   /**
-   * Creates a new application from a user's natural language request.
-   * 
+   * Schedules a new task from a user's request.
+   *
    * This method handles the complete workflow:
-   * 1. Parses and validates the user request
-   * 2. Generates a technical specification
-   * 3. Creates a development job in Kiro
-   * 4. Monitors progress and collects artifacts
-   * 5. Deploys the completed application
-   * 
-   * @param request - The user's application request
-   * @param options - Optional configuration for the creation process
-   * @returns Promise that resolves to the created application metadata
-   * 
-   * @throws {ValidationError} When the user request is invalid or incomplete
-   * @throws {QuotaExceededError} When the user has reached their application limit
+   * 1. Parses and validates the request
+   * 2. Checks the user's quota
+   * 3. Creates a job for the task
+   * 4. Monitors progress and collects results
+   * 5. Notifies the user when the task finishes
+   *
+   * @param request - The user's task request
+   * @param options - Optional configuration for the scheduling process
+   * @returns Promise that resolves to the created task metadata
+   *
+   * @throws {ValidationError} When the request is invalid or incomplete
+   * @throws {QuotaExceededError} When the user has reached their task limit
    * @throws {ServiceUnavailableError} When required services are unavailable
-   * ```
    */
-  async createApplication(
-    request: ApplicationRequest,
-    options: CreateApplicationOptions = {}
-  ): Promise<Application> {
+  async scheduleTask(
+    request: TaskRequest,
+    options: ScheduleTaskOptions = {}
+  ): Promise<Task> {
     // Implementation details...
   }
 }
 
 /**
- * Configuration options for application creation.
- * 
- * These options control various aspects of the development and deployment
- * process, allowing customization based on user preferences or system constraints.
+ * Configuration options for scheduling a task.
+ *
+ * These options control various aspects of the scheduling process, allowing
+ * customization based on user preferences or system constraints.
  */
-export interface CreateApplicationOptions {
+export interface ScheduleTaskOptions {
   /**
-   * Priority level for the development job.
-   * 
-   * Higher priority jobs are processed first when multiple requests
-   * are queued. Default is 'normal'.
-   * 
+   * Priority level for the job.
+   *
+   * Higher priority jobs are processed first when multiple requests are
+   * queued. Default is 'normal'.
+   *
    * @default 'normal'
    */
   priority?: 'low' | 'normal' | 'high';
 
   /**
-   * Maximum time to wait for application completion in milliseconds.
-   * 
-   * Jobs that exceed this timeout are automatically cancelled and
-   * marked as failed. Default is 30 minutes.
-   * 
+   * Maximum time to wait for task completion in milliseconds.
+   *
+   * Jobs that exceed this timeout are automatically cancelled and marked as
+   * failed. Default is 30 minutes.
+   *
    * @default 1800000
    */
   timeoutMs?: number;
 
   /**
-   * Whether to enable debug logging for this application creation.
-   * 
-   * When enabled, detailed logs are collected and stored for
-   * troubleshooting purposes. Default is false.
-   * 
+   * Whether to enable debug logging for this task.
+   *
+   * When enabled, detailed logs are collected and stored for troubleshooting
+   * purposes. Default is false.
+   *
    * @default false
    */
   enableDebugLogging?: boolean;
@@ -254,19 +308,19 @@ export interface CreateApplicationOptions {
 
 ### File-Level Documentation
 
-Every source file must begin with a comprehensive header:
+Every source file must begin with a comprehensive header. In Dart, write it as regular `//` comments above the imports. A `///` comment there is a Dartdoc comment that documents nothing, and the analyzer reports it as a dangling library doc comment (`dangling_library_doc_comments`). A `///` header is valid only when it is attached to a `library;` directive, and the Flutter coding standards use that directive only in files that declare `part` files.
 
 ```dart
-/// Application Controller Module
-/// 
-/// This module contains the primary controller for managing household applications
-/// within the Flutter dashboard. It handles the complete application lifecycle
-/// from creation through deployment and monitoring.
-/// 
-/// Key Components:
-/// * [ApplicationController] - Main controller class
-/// * [ApplicationState] - State management for UI binding
-/// * [ApplicationError] - Error types and handling
+// Task Service Module
+//
+// This module contains the service that manages tasks within the app. It
+// handles the complete task lifecycle from creation through completion and
+// removal.
+//
+// Key Components:
+// * TaskService - Main service class
+// * TaskStatus - The states that a task moves through
+// * TaskException - Error types and handling
 ```
 
 ### Complex Algorithm Documentation
@@ -274,47 +328,56 @@ Every source file must begin with a comprehensive header:
 For any non-trivial logic, provide detailed explanations:
 
 ```dart
-/// Calculates the optimal grid layout for application tiles.
-/// 
+/// Calculates the optimal grid layout for task tiles.
+///
 /// This algorithm balances several competing factors:
 /// 1. Minimum tile width for readability (200px)
 /// 2. Maximum screen utilization
 /// 3. Consistent spacing between tiles
 /// 4. Responsive behavior across screen sizes
-/// 
+///
 /// The calculation works as follows:
 /// 1. Subtract fixed margins from available width
 /// 2. Calculate maximum possible columns based on minimum tile width
 /// 3. Account for spacing between tiles in the calculation
 /// 4. Ensure at least one column is always shown
 /// 5. Apply breakpoint-based constraints for better UX
-/// 
+///
 /// Performance: O(1) - constant time calculation
-/// 
-/// @param availableWidth Total width available for the grid
-/// @param tileSpacing Spacing between individual tiles
-/// @returns Optimal number of columns for the current screen size
+///
+/// Parameters:
+/// * [availableWidth] - Total width available for the grid
+/// * [tileSpacing] - Spacing between individual tiles
+///
+/// Returns the optimal number of columns for the current screen size.
 int calculateOptimalColumns(double availableWidth, double tileSpacing) {
-  const double minTileWidth = 200.0;
-  const double marginWidth = 32.0; // 16px on each side
-  
+  const double minTileWidth = 200;
+  const double marginWidth = 32; // 16px on each side
+
   // Step 1: Calculate usable width after margins
-  final usableWidth = availableWidth - marginWidth;
-  
+  final double usableWidth = availableWidth - marginWidth;
+
   // Step 2: Calculate theoretical maximum columns
   // Formula: (usableWidth + spacing) / (minTileWidth + spacing)
   // The +spacing accounts for the fact that we need spacing after each tile
   // except the last one, but this simplifies the calculation
-  final theoreticalColumns = (usableWidth + tileSpacing) / (minTileWidth + tileSpacing);
-  
+  final double theoreticalColumns = (usableWidth + tileSpacing) / (minTileWidth + tileSpacing);
+
   // Step 3: Apply practical constraints
-  final maxColumns = theoreticalColumns.floor();
-  final constrainedColumns = math.max(1, maxColumns);
-  
+  final int maxColumns = theoreticalColumns.floor();
+  final int constrainedColumns = math.max(1, maxColumns);
+
   // Step 4: Apply responsive breakpoints for better UX
-  if (availableWidth < 600) return math.min(constrainedColumns, 2);
-  if (availableWidth < 1200) return math.min(constrainedColumns, 3);
-  return math.min(constrainedColumns, 4); // Maximum 4 columns for readability
+  if (availableWidth < 600) {
+    return math.min(constrainedColumns, 2);
+  }
+
+  if (availableWidth < 1200) {
+    return math.min(constrainedColumns, 3);
+  }
+
+  // Maximum 4 columns for readability
+  return math.min(constrainedColumns, 4);
 }
 ```
 
@@ -324,64 +387,56 @@ int calculateOptimalColumns(double availableWidth, double tileSpacing) {
 
 ```typescript
 /**
- * Creates a new household application based on user requirements.
- * 
- * This endpoint processes natural language requests and initiates the
- * application development workflow through the Kiro integration.
- * 
- * @route POST /api/applications
+ * Creates a new task for the authenticated user.
+ *
+ * This endpoint validates the request, checks the user's quota, and stores
+ * the task.
+ *
+ * @route POST /api/tasks
  * @access Private - Requires valid user authentication
  * @rateLimit 10 requests per minute per user
- * 
- * @param {ApplicationCreateRequest} body - Application creation request
- * @param {string} body.description - Natural language description of desired app
+ *
+ * @param {TaskCreateRequest} body - Task creation request
+ * @param {string} body.title - Short description of the task
  * @param {string} body.userId - ID of the requesting user
- * @param {string} [body.conversationId] - Optional conversation context ID
- * @param {'low'|'normal'|'high'} [body.priority='normal'] - Development priority
- * 
- * @returns {Promise<ApplicationCreateResponse>} Created application metadata
- * @returns {string} returns.id - Unique application identifier
- * @returns {string} returns.title - Generated application title
- * @returns {string} returns.description - Processed application description
- * @returns {'requested'|'developing'|'ready'|'failed'} returns.status - Current status
+ * @param {string} [body.projectId] - Optional ID of the project that the task belongs to
+ * @param {'low'|'normal'|'high'} [body.priority='normal'] - Task priority
+ *
+ * @returns {Promise<TaskCreateResponse>} Created task metadata
+ * @returns {string} returns.id - Unique task identifier
+ * @returns {string} returns.title - Task title
+ * @returns {'open'|'in_progress'|'done'|'failed'} returns.status - Current status
  * @returns {string} returns.createdAt - ISO timestamp of creation
- * @returns {DevelopmentProgress} returns.progress - Initial progress information
- * 
+ *
  * @throws {400} ValidationError - Invalid or incomplete request data
  * @throws {401} AuthenticationError - Missing or invalid authentication
- * @throws {403} QuotaExceededError - User has reached application limit
+ * @throws {403} QuotaExceededError - User has reached task limit
  * @throws {429} RateLimitError - Too many requests from user
  * @throws {500} InternalServerError - Unexpected server error
- * 
+ *
  * @example
  * ```typescript
  * // Request
- * POST /api/applications
+ * POST /api/tasks
  * Content-Type: application/json
  * Authorization: Bearer <token>
- * 
+ *
  * {
- *   "description": "I need a family chore tracker with weekly rotation",
+ *   "title": "Water the plants",
  *   "userId": "user_123",
  *   "priority": "normal"
  * }
- * 
+ *
  * // Response (201 Created)
  * {
- *   "id": "app_456",
- *   "title": "Family Chore Tracker",
- *   "description": "A household chore management system with weekly rotation scheduling",
- *   "status": "requested",
- *   "createdAt": "2025-01-10T14:30:00Z",
- *   "progress": {
- *     "percentage": 0,
- *     "currentPhase": "Analyzing Requirements",
- *     "estimatedCompletion": "2025-01-10T15:00:00Z"
- *   }
+ *   "id": "task_456",
+ *   "title": "Water the plants",
+ *   "status": "open",
+ *   "createdAt": "2025-01-10T14:30:00Z"
  * }
  * ```
  */
-export async function createApplication(req: Request, res: Response): Promise<void> {
+export async function createTask(req: Request, res: Response): Promise<void> {
   // Implementation...
 }
 ```
@@ -389,70 +444,59 @@ export async function createApplication(req: Request, res: Response): Promise<vo
 ## Database Schema Documentation
 
 ```sql
--- Applications table stores metadata for all user-created applications
--- This is the primary table for application management and tracking
-CREATE TABLE applications (
-    -- Primary key: Unique identifier for each application
+-- Tasks table stores all tasks created by users
+-- This is the primary table for task management and tracking
+CREATE TABLE tasks (
+    -- Primary key: Unique identifier for each task
     -- Format: UUID v4 for global uniqueness across distributed systems
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    
-    -- User-facing application title generated from the description
+
+    -- User-facing task title
     -- Max length chosen to fit comfortably in UI tiles (50 chars)
-    -- NOT NULL ensures every application has a displayable name
+    -- NOT NULL ensures every task has a displayable name
     title VARCHAR(50) NOT NULL,
-    
-    -- Detailed description of the application's purpose and functionality
+
+    -- Detailed description of the task
     -- Supports markdown formatting for rich text display in UI
     -- Length limit prevents abuse while allowing detailed descriptions
-    description TEXT NOT NULL CHECK (length(description) <= 2000),
-    
-    -- Current status in the application lifecycle
+    description TEXT NOT NULL DEFAULT '' CHECK (length(description) <= 2000),
+
+    -- Current status in the task lifecycle
     -- Enum values correspond to UI states and workflow stages
-    status application_status NOT NULL DEFAULT 'requested',
-    
-    -- ID of the user who created this application
+    status task_status NOT NULL DEFAULT 'open',
+
+    -- ID of the user who created this task
     -- Foreign key to users table with cascade delete for data cleanup
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    
-    -- Timestamp when the application was first requested
+
+    -- Timestamp when the task was created
     -- Used for sorting and analytics, immutable after creation
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-    
+
     -- Timestamp of the last status or metadata update
     -- Automatically updated by triggers on any row modification
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-    
-    -- JSON blob containing development progress information
-    -- Includes percentage, current phase, milestones, and logs
-    -- Nullable because progress doesn't exist until development starts
+
+    -- JSON blob containing progress information
+    -- Includes percentage, current step, and milestones
+    -- Nullable because progress doesn't exist until work starts
     progress JSONB,
-    
-    -- JSON blob containing deployment configuration
-    -- Includes container settings, port mappings, and health checks
-    -- Nullable because deployment config is generated during development
-    deployment_config JSONB,
-    
-    -- Path to the application's source code and artifacts
-    -- Relative to the configured app capsules directory
-    -- Format: "app-capsules/{app_id}/"
-    capsule_path VARCHAR(255),
-    
-    -- Resource limits and quotas for the deployed application
-    -- JSON structure with CPU, memory, disk, and network limits
-    -- Used by container manager for resource enforcement
-    resource_limits JSONB DEFAULT '{"cpu": "0.5", "memory": "512Mi", "disk": "1Gi"}'::jsonb
+
+    -- Timestamp by which the task should be finished
+    -- Nullable because most tasks have no deadline
+    due_at TIMESTAMP WITH TIME ZONE
 );
 
--- Index for efficient user-based queries (dashboard loading)
--- Covers the most common query pattern: fetch all apps for a user
-CREATE INDEX idx_applications_user_id_created_at 
-ON applications(user_id, created_at DESC);
+-- Index for efficient user-based queries (list loading)
+-- Covers the most common query pattern: fetch all tasks for a user
+CREATE INDEX idx_tasks_user_id_created_at
+ON tasks(user_id, created_at DESC);
 
 -- Index for status-based queries (monitoring and cleanup jobs)
 -- Supports efficient filtering by status for background processes
-CREATE INDEX idx_applications_status 
-ON applications(status) 
-WHERE status IN ('developing', 'failed');
+CREATE INDEX idx_tasks_status
+ON tasks(status)
+WHERE status IN ('in_progress', 'failed');
 
 -- Trigger to automatically update the updated_at timestamp
 -- Ensures accurate tracking of when records are modified
@@ -464,9 +508,9 @@ BEGIN
 END;
 $$ language 'plpgsql';
 
-CREATE TRIGGER update_applications_updated_at 
-    BEFORE UPDATE ON applications 
-    FOR EACH ROW 
+CREATE TRIGGER update_tasks_updated_at
+    BEFORE UPDATE ON tasks
+    FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 ```
 
@@ -475,300 +519,244 @@ CREATE TRIGGER update_applications_updated_at
 All error types must be thoroughly documented:
 
 ```dart
-/// Base class for all application-related errors in the system.
-/// 
-/// This hierarchy provides structured error handling with consistent
-/// error codes, user-friendly messages, and debugging information.
-/// All errors include context for logging and user feedback.
-abstract class ApplicationError implements Exception {
-  /// Human-readable error message suitable for display to users.
-  /// 
-  /// This message should be clear, actionable, and free of technical jargon.
-  /// It should guide users toward resolution when possible.
-  final String message;
-  
-  /// Unique error code for programmatic error handling.
-  /// 
-  /// Format: "APP_CATEGORY_SPECIFIC" (e.g., "APP_VALIDATION_MISSING_TITLE")
-  /// Used by error tracking systems and automated recovery logic.
-  final String code;
-  
-  /// Optional underlying cause of this error.
-  /// 
-  /// When this error wraps another exception, the original exception
-  /// is preserved here for debugging and logging purposes.
-  final Object? cause;
-  
-  /// Additional context information for debugging.
-  /// 
-  /// May include request IDs, user IDs, timestamps, or other relevant
-  /// data that helps with troubleshooting and error analysis.
-  final Map<String, dynamic> context;
-
-  /// Creates a new application error with required information.
-  /// 
-  /// @param message User-friendly error description
-  /// @param code Unique error identifier for programmatic handling
-  /// @param cause Optional underlying exception that caused this error
-  /// @param context Additional debugging information
-  const ApplicationError(
+/// Base class for all task-related errors in the system.
+///
+/// This hierarchy provides structured error handling with consistent error
+/// codes, developer-facing messages, and debugging information. All errors
+/// include context for logging. Views turn the error code into a localized
+/// message for the user.
+abstract class TaskException implements Exception {
+  /// Creates a task error.
+  ///
+  /// Parameters:
+  /// * [message] - Developer-facing description of the error
+  /// * [code] - Unique error identifier for programmatic handling
+  /// * [cause] - Optional underlying exception that caused this error
+  /// * [context] - Additional debugging information
+  const new(
     this.message,
     this.code, {
     this.cause,
-    this.context = const {},
+    this.context = const <String, Object?>{},
   });
 
+  /// Developer-facing description of what went wrong.
+  ///
+  /// This message is for logs and debugging. It is not shown to users, because
+  /// user-facing text must be localized. The view maps [code] to a localized
+  /// string instead.
+  final String message;
+
+  /// Unique error code for programmatic error handling.
+  ///
+  /// Format: "TASK_CATEGORY_SPECIFIC" (e.g., "TASK_VALIDATION_MISSING_TITLE")
+  /// Used by error tracking systems and automated recovery logic.
+  final String code;
+
+  /// Optional underlying cause of this error.
+  ///
+  /// When this error wraps another exception, the original exception is
+  /// preserved here for debugging and logging purposes.
+  final Object? cause;
+
+  /// Additional context information for debugging.
+  ///
+  /// May include request IDs, user IDs, timestamps, or other relevant data
+  /// that helps with troubleshooting and error analysis.
+  final Map<String, Object?> context;
+
   @override
-  String toString() => 'ApplicationError($code): $message';
+  String toString() => 'TaskException($code): $message';
 }
 
 /// Error thrown when user input fails validation requirements.
-/// 
-/// This error indicates that the user's request cannot be processed
-/// due to missing, invalid, or malformed input data. The error message
-/// should guide the user toward providing correct input.
-/// 
+///
+/// This error indicates that the user's request cannot be processed due to
+/// missing, invalid, or malformed input data. The view uses the error's code
+/// and [field] to show a localized message that guides the user toward
+/// providing correct input.
+///
 /// Common scenarios:
-/// * Missing required fields in application requests
-/// * Invalid format for user input (e.g., malformed email)
+/// * Missing required fields in task requests
+/// * Invalid format for user input (e.g., a title that is too long)
 /// * Input that violates business rules or constraints
-/// 
+///
 /// Recovery: User should correct the input and retry the operation.
-class ValidationError extends ApplicationError {
-  /// The specific field or input that failed validation.
-  /// 
-  /// Used by UI components to highlight problematic fields
-  /// and provide targeted error feedback to users.
-  final String? field;
-  
-  /// The value that failed validation.
-  /// 
-  /// Included for debugging purposes but should not be displayed
-  /// to users as it may contain sensitive information.
-  final dynamic invalidValue;
-
+class ValidationException extends TaskException {
   /// Creates a validation error for a specific field and value.
-  /// 
-  /// @param message User-friendly description of the validation failure
-  /// @param field Name of the field that failed validation
-  /// @param invalidValue The value that was rejected
-  /// @param context Additional debugging information
-  const ValidationError(
+  ///
+  /// Parameters:
+  /// * [message] - Developer-facing description of the validation failure
+  /// * [field] - Name of the field that failed validation
+  /// * [invalidValue] - The value that was rejected
+  /// * [context] - Additional debugging information
+  const new(
     String message, {
     this.field,
     this.invalidValue,
-    Map<String, dynamic> context = const {},
+    super.context,
   }) : super(
-    message,
-    'APP_VALIDATION_FAILED',
-    context: context,
-  );
+         message,
+         'TASK_VALIDATION_FAILED',
+       );
 
   /// Creates a validation error for a missing required field.
-  /// 
-  /// @param field Name of the missing field
-  /// @returns ValidationError with appropriate message and code
-  factory ValidationError.missingField(String field) {
-    return ValidationError(
+  ///
+  /// Parameter [field] is the name of the missing field. Returns a
+  /// [ValidationException] with the appropriate message and code.
+  factory missingField(String field) {
+    return ValidationException(
       'The $field field is required but was not provided.',
       field: field,
-      context: {'errorType': 'missing_field'},
+      context: <String, Object?>{'errorType': 'missing_field'},
     );
   }
 
   /// Creates a validation error for an invalid field format.
-  /// 
-  /// @param field Name of the field with invalid format
-  /// @param expectedFormat Description of the expected format
-  /// @param actualValue The invalid value that was provided
-  /// @returns ValidationError with format-specific message
-  factory ValidationError.invalidFormat(
+  ///
+  /// Parameters:
+  /// * [field] - Name of the field with invalid format
+  /// * [expectedFormat] - Description of the expected format
+  /// * [actualValue] - The invalid value that was provided
+  ///
+  /// Returns a [ValidationException] with a format-specific message.
+  factory invalidFormat(
     String field,
     String expectedFormat,
-    dynamic actualValue,
+    Object? actualValue,
   ) {
-    return ValidationError(
+    return ValidationException(
       'The $field field must be in $expectedFormat format.',
       field: field,
       invalidValue: actualValue,
-      context: {
+      context: <String, Object?>{
         'errorType': 'invalid_format',
         'expectedFormat': expectedFormat,
       },
     );
   }
+
+  /// The specific field or input that failed validation.
+  ///
+  /// Used by views to highlight problematic fields and provide targeted error
+  /// feedback to users.
+  final String? field;
+
+  /// The value that failed validation.
+  ///
+  /// Included for debugging purposes but should not be displayed to users, as
+  /// it may contain sensitive information.
+  final Object? invalidValue;
 }
 ```
 
 ## Testing Documentation Standards
 
-All tests must include comprehensive documentation:
+All tests must include comprehensive documentation. The Dartdoc comment on `main()` also gives the exact command that runs the file, so that it can be pasted into a terminal.
 
 ```dart
-/// Test suite for ApplicationController functionality.
-/// 
-/// This test suite covers all public methods and edge cases for the
-/// ApplicationController class, ensuring reliable behavior across
-/// different scenarios and error conditions.
-/// 
+/// Test suite for [TaskService] functionality.
+///
+/// This test suite covers the public methods and edge cases of the TaskService
+/// class, ensuring reliable behavior across different scenarios and error
+/// conditions. The service holds no state, so each test checks what the
+/// service returns or throws.
+///
 /// Test Categories:
-/// * Initialization and dependency injection
-/// * Application creation workflow
-/// * Real-time progress updates
+/// * Fetching tasks
+/// * Task creation workflow
 /// * Error handling and recovery
-/// * State management and UI binding
-/// 
+///
 /// Mock Dependencies:
-/// * MockApiService - Simulates backend API responses
-/// * MockWebSocketService - Simulates real-time updates
-/// * MockNotificationService - Captures notification calls
+/// * MockApiClient - Simulates backend API responses
+///
+/// Run with:
+///
+/// ```bash
+/// flutter test test/services/task_service_test.dart
+/// ```
 void main() {
-  group('ApplicationController', () {
-    late ApplicationController controller;
-    late MockApiService mockApiService;
-    late MockWebSocketService mockWebSocketService;
-    late MockNotificationService mockNotificationService;
+  group('TaskService', () {
+    late TaskService service;
+    late MockApiClient mockApiClient;
 
-    /// Set up test dependencies and controller instance.
-    /// 
-    /// Creates fresh mock instances for each test to ensure isolation
-    /// and prevent test interference. All mocks are configured with
-    /// default successful responses unless overridden in specific tests.
+    /// Set up test dependencies and the service instance.
+    ///
+    /// Creates a fresh mock for each test to ensure isolation and prevent test
+    /// interference. The mock is configured with default successful responses
+    /// unless overridden in specific tests.
     setUp(() {
-      mockApiService = MockApiService();
-      mockWebSocketService = MockWebSocketService();
-      mockNotificationService = MockNotificationService();
-      
+      mockApiClient = MockApiClient();
+
       // Configure default successful responses
-      when(mockApiService.getApplications())
-          .thenAnswer((_) async => Right([]));
-      when(mockWebSocketService.connect())
-          .thenAnswer((_) async => {});
-      
-      controller = ApplicationController(
-        mockApiService,
-        mockWebSocketService,
-        mockNotificationService,
-      );
+      when(mockApiClient.fetchTasks()).thenAnswer((_) async => <Task>[]);
+
+      service = TaskService(mockApiClient);
     });
 
-    /// Clean up resources after each test.
-    /// 
-    /// Ensures proper disposal of controllers and clears any
-    /// lingering state that could affect subsequent tests.
-    tearDown(() {
-      controller.dispose();
-    });
-
-    group('initialization', () {
-      /// Verifies that the controller properly validates required dependencies.
-      /// 
-      /// This test ensures that the controller fails fast with clear error
-      /// messages when required services are not provided, preventing
-      /// runtime errors later in the application lifecycle.
-      test('should throw ArgumentError when apiService is null', () {
-        expect(
-          () => ApplicationController(
-            null, // Invalid null service
-            mockWebSocketService,
-            mockNotificationService,
-          ),
-          throwsA(isA<ArgumentError>()),
-        );
-      });
-
-      /// Verifies that WebSocket listeners are properly initialized.
-      /// 
-      /// This test confirms that the controller sets up real-time update
-      /// handlers during initialization, ensuring that progress updates
-      /// and status changes are received from the backend.
-      test('should initialize WebSocket listeners on creation', () async {
-        // Verify that WebSocket connection was attempted
-        verify(mockWebSocketService.connect()).called(1);
-        
-        // Verify that progress update handler was registered
-        verify(mockWebSocketService.onProgressUpdate(any)).called(1);
-        
-        // Verify that status change handler was registered
-        verify(mockWebSocketService.onStatusChange(any)).called(1);
-      });
-    });
-
-    group('createApplication', () {
-      /// Tests successful application creation with valid user input.
-      /// 
-      /// This test verifies the complete happy path workflow:
-      /// 1. User request is validated and processed
-      /// 2. Backend API is called with correct parameters
-      /// 3. Application is added to the local state
-      /// 4. UI listeners are notified of the change
-      /// 5. Success notification is displayed to user
-      test('should create application successfully with valid request', () async {
-        // Arrange: Set up successful API response
-        final expectedApp = Application(
-          id: 'app_123',
-          title: 'Test Application',
-          description: 'A test application for unit testing',
-          status: ApplicationStatus.requested,
+    group('fetchTasks', () {
+      /// Verifies that the service returns the tasks sent by the backend.
+      ///
+      /// This test confirms that the service passes the backend's tasks to the
+      /// caller unchanged.
+      test('should return the tasks from the backend', () async {
+        // Arrange: Set up a response with one task
+        final Task task = Task(
+          id: 'task_123',
+          title: 'Water the plants',
+          status: TaskStatus.open,
           createdAt: DateTime.now(),
         );
-        
-        when(mockApiService.createApplication(any))
-            .thenAnswer((_) async => Right(expectedApp));
 
-        // Act: Create application with valid request
-        final result = await controller.createApplication(
-          'I need a test application for my household',
+        when(mockApiClient.fetchTasks()).thenAnswer((_) async => <Task>[task]);
+
+        // Act: Fetch the tasks
+        final List<Task> result = await service.fetchTasks();
+
+        // Assert: Verify that the task was returned
+        expect(result, equals(<Task>[task]));
+      });
+    });
+
+    group('createTask', () {
+      /// Tests successful task creation with a valid title.
+      ///
+      /// This test verifies the complete happy path workflow:
+      /// 1. The title is validated
+      /// 2. The backend API is called with the correct parameters
+      /// 3. The stored task is returned
+      test('should create a task with a valid title', () async {
+        // Arrange: Set up a successful API response
+        final Task expectedTask = Task(
+          id: 'task_123',
+          title: 'Water the plants',
+          status: TaskStatus.open,
+          createdAt: DateTime.now(),
         );
 
-        // Assert: Verify successful creation and state updates
-        expect(result, equals(expectedApp));
-        expect(controller.applications, contains(expectedApp));
-        expect(controller.isLoading, false);
-        expect(controller.error, null);
-        
-        // Verify API was called with correct parameters
-        verify(mockApiService.createApplication(
-          argThat(predicate<ApplicationRequest>((req) =>
-            req.description == 'I need a test application for my household'
-          )),
-        )).called(1);
-        
-        // Verify success notification was shown
-        verify(mockNotificationService.showSuccess(
-          'Application "Test Application" created successfully',
-        )).called(1);
+        when(mockApiClient.createTask(any)).thenAnswer((_) async => expectedTask);
+
+        // Act: Create the task
+        final Task result = await service.createTask('Water the plants');
+
+        // Assert: Verify the result and the API call
+        expect(result, equals(expectedTask));
+        verify(mockApiClient.createTask('Water the plants')).called(1);
       });
 
-      /// Tests error handling when backend API fails.
-      /// 
-      /// This test ensures that network errors and backend failures
-      /// are properly handled without crashing the application:
-      /// 1. API failure is caught and wrapped in appropriate error type
-      /// 2. Error state is updated for UI display
-      /// 3. Loading state is properly cleared
-      /// 4. User is notified of the failure with actionable message
-      test('should handle API errors gracefully', () async {
-        // Arrange: Configure API to return error
-        final apiError = NetworkError('Backend service unavailable');
-        when(mockApiService.createApplication(any))
-            .thenAnswer((_) async => Left(apiError));
+      /// Tests error handling when the backend API fails.
+      ///
+      /// This test ensures that a network failure reaches the caller as the
+      /// appropriate error type, so that the controller can record it.
+      test('should throw a NetworkException when the API fails', () async {
+        // Arrange: Configure the API to fail
+        when(mockApiClient.createTask(any)).thenThrow(const NetworkException('Backend service unavailable'));
 
-        // Act: Attempt to create application
-        expect(
-          () => controller.createApplication('Test request'),
-          throwsA(isA<NetworkError>()),
+        // Act and assert: Attempt to create a task
+        await expectLater(
+          service.createTask('Water the plants'),
+          throwsA(isA<NetworkException>()),
         );
-
-        // Assert: Verify error state is properly set
-        expect(controller.isLoading, false);
-        expect(controller.error, 'Backend service unavailable');
-        expect(controller.applications, isEmpty);
-        
-        // Verify error notification was shown
-        verify(mockNotificationService.showError(
-          'Failed to create application: Backend service unavailable',
-        )).called(1);
       });
     });
   });
@@ -812,4 +800,4 @@ All documentation should be validated through:
 - Integration with CI/CD pipelines to prevent undocumented code
 - Regular documentation audits and quality reviews
 
-Remember: **Undocumented code is incomplete code.** Every line of code written for this project must include appropriate documentation that enables future developers to understand, maintain, and extend the system effectively.
+Remember: **Undocumented code is incomplete code.** Every line of code must include appropriate documentation that enables future developers to understand, maintain, and extend the system effectively.
