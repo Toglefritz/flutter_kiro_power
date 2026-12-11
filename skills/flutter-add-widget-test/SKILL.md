@@ -24,7 +24,7 @@ Ensure the testing environment is properly configured before authoring widget te
 Utilize the following `flutter_test` components to interact with and validate the widget tree:
 
 *   **`WidgetTester`**: The primary interface for building and interacting with widgets in the test environment. Provided automatically by the `testWidgets()` function.
-*   **`Finder`**: Locates widgets in the test environment (e.g., `find.text('Submit')`, `find.byType(TextField)`, `find.byKey(Key('submit_btn'))`).
+*   **`Finder`**: Locates widgets in the test environment (e.g., `find.text('Submit')`, `find.byType(TextField)`, `find.byKey(const Key('submit_btn'))`).
 *   **`Matcher`**: Verifies the presence or state of widgets located by a `Finder` (e.g., `findsOneWidget`, `findsNothing`, `findsNWidgets(2)`, `matchesGoldenFile`).
 
 ## Workflow: Implementing a Widget Test
@@ -32,7 +32,7 @@ Utilize the following `flutter_test` components to interact with and validate th
 Copy the following checklist to track progress when implementing a new widget test.
 
 ### Task Progress
-- [ ] **Step 1: Define the test.** Use `testWidgets('description', (WidgetTester tester) async { ... })`.
+- [ ] **Step 1: Define the test.** Use `testWidgets('description', (tester) async { ... })`.
 - [ ] **Step 2: Build the widget.** Call `await tester.pumpWidget(...)` to render the UI. Wrap the widget in a `MaterialApp` if it requires inherited theme, directionality, or navigation data. Pass the app's `localizationsDelegates` and `supportedLocales` to that `MaterialApp` if the widget reads localized strings.
 - [ ] **Step 3: Locate elements.** Store each `Finder` in a variable declared as `Finder`.
 - [ ] **Step 4: Verify initial state.** Use `expect(finder, matcher)` to validate the initial render.
@@ -57,7 +57,7 @@ Apply the following conditional logic based on the type of interaction or state 
     1. Call `await tester.tap(finder)`.
     2. Call `await tester.pump()` to trigger a single frame rebuild.
 *   **If testing animations, transitions, or asynchronous UI updates:** 
-    1. Trigger the action (e.g., `await tester.drag(finder, Offset(500, 0))`).
+    1. Trigger the action (e.g., `await tester.drag(finder, const Offset(500, 0))`).
     2. Call `await tester.pumpAndSettle()` to repeatedly pump frames until no more frames are scheduled (animation completes).
 *   **If testing text input:** Call `await tester.enterText(textFieldFinder, 'Input string')`.
 *   **If testing items in a dynamic or long list:** Call `await tester.scrollUntilVisible(itemFinder, 500.0, scrollable: listFinder)` to ensure the target widget is rendered before interacting with it.

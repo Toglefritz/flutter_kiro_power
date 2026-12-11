@@ -24,7 +24,7 @@ Configure the project to support integration testing and Flutter Driver extensio
 2. Enable the Flutter Driver extension in your application entry point (typically `lib/main.dart` or a dedicated `lib/main_test.dart`):
    - Import `package:flutter_driver/driver_extension.dart`.
    - Call `enableFlutterDriverExtension();` before `runApp()`.
-3. Add `Key` parameters (e.g., `ValueKey('login_button')`) to critical widgets in the application code to ensure reliable targeting during tests.
+3. Add `Key` parameters (e.g., `const ValueKey('login_button')`) to critical widgets in the application code to ensure reliable targeting during tests.
 
 ## Interactive Exploration via MCP
 
@@ -46,9 +46,9 @@ Structure integration tests using the `flutter_test` API paradigm.
 - Document the host driver scripts as well: give each driver `main()` a Dartdoc comment that says what the driver does.
 - Declare an explicit type for every variable, including variables local to a function or closure body (`final Finder fab = ...`). Do not use `var` or rely on inference. Closure parameters, such as `tester` in `testWidgets`, omit their types.
 - Initialize the binding by calling `IntegrationTestWidgetsFlutterBinding.ensureInitialized();` at the start of `main()`.
-- Load the application UI using `await tester.pumpWidget(MyApp());`.
+- Load the application UI using `await tester.pumpWidget(const MyApp());`.
 - Trigger frames and wait for animations to complete using `await tester.pumpAndSettle();` after interactions like `tester.tap()`.
-- Assert widget visibility using `expect(find.byKey(ValueKey('foo')), findsOneWidget);` or `findsNothing`.
+- Assert widget visibility using `expect(find.byKey(const ValueKey('foo')), findsOneWidget);` or `findsNothing`.
 - Scroll to specific off-screen widgets using `await tester.scrollUntilVisible(itemFinder, 500.0, scrollable: listFinder);`.
 
 **Conditional Logic for Legacy `flutter_driver`:**
