@@ -31,7 +31,7 @@ environment:
 - To migrate old code, run `dart fix --apply`, which includes the data-driven import fix from the `material_ui` package.
 
 ### Constructors Use Primary-Constructor Syntax
-- Declare constructors as `const new(...)` or `new(...)`, and named constructors as `new name(...)`. Do not write `ClassName(...)` declarations. `very_good_analysis` flags the old form.
+- Declare constructors as `const new(...)` or `new(...)`, named constructors as `new name(...)`, and factory constructors as `factory name(...)`. Do not write `ClassName(...)` or `ClassName.name(...)` declarations. `very_good_analysis` flags the old form.
 - Every constructor example in this document uses the current form.
 
 ### Analyzer and Formatter Configuration
@@ -404,7 +404,7 @@ class BrineDevice {
   final double saltLevel;
   final double batteryLevel;
 
-  factory BrineDevice.fromJson(Map<String, dynamic> json) {
+  factory fromJson(Map<String, dynamic> json) {
     return BrineDevice(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -434,7 +434,7 @@ class BrineDevice {
 
 ### Error Handling in JSON Parsing
 ```dart
-factory BrineDevice.fromJson(Map<String, dynamic> json) {
+factory fromJson(Map<String, dynamic> json) {
   try {
     return BrineDevice(
       id: json['id'] as String? ?? 
