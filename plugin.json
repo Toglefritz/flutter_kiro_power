@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "flutter-development",
+  "version": "0.1.0",
+  "description": "Conventions and tooling for building Flutter applications: MVC architecture, strong typing, localization, and cloud sandbox setup.",
+  "author": {
+    "name": "Scott Hatfield"
+  },
+  "keywords": ["flutter", "dart", "mobile", "widget", "pubspec", "l10n", "mvc"]
+}
