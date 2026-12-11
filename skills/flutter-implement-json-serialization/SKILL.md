@@ -17,7 +17,7 @@ description: Create model classes with `fromJson` and `toJson` methods using `da
 - **Encapsulate Serialization Logic**: Define plain model classes containing properties corresponding to the JSON structure. Implement a `fromJson` factory constructor and a `toJson` method within the model.
 - **Handle Background Parsing**: If parsing large JSON documents (execution time > 16ms), offload the parsing logic to a separate isolate using Flutter's `compute()` function to prevent UI jank.
 - **Document the Model**: Give the class, every field, the constructor, `fromJson`, and `toJson` a Dartdoc comment (`///`). Describe the expected JSON structure in the class documentation.
-- **Declare Every Type**: Declare an explicit type for every variable, including locals inside functions and closures (`final http.Response response = ...`). Use collection literals with type arguments (`<String, String>{...}`).
+- **Declare Every Type**: Declare an explicit type for every variable, including locals inside functions and closures (`final Response response = ...`). Use collection literals with type arguments (`<String, String>{...}`).
 - **Throw Exceptions on Failure**: When handling HTTP responses, throw an exception if the status code is not successful (e.g., not 200 OK or 201 Created). Do not return `null`.
 
 ## Workflow: Implementing a Serializable Model
@@ -122,7 +122,7 @@ class User {
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:http/http.dart';
 
 import '../models/user.dart';
 
@@ -134,7 +134,7 @@ class UserService {
   const new(this.client);
 
   /// The HTTP client used for all requests. Tests can pass a fake client.
-  final http.Client client;
+  final Client client;
 
   /// The headers sent with every request.
   static const Map<String, String> _headers = <String, String>{'Accept': 'application/json'};
@@ -143,13 +143,13 @@ class UserService {
   ///
   /// The payload is small, so it is parsed on the main isolate.
   ///
-  /// Throws an [http.ClientException] if the response status is not 200.
+  /// Throws a [ClientException] if the response status is not 200.
   Future<User> fetchUser(int userId) async {
     final Uri uri = Uri.parse('https://api.example.com/users/$userId');
-    final http.Response response = await client.get(uri, headers: _headers);
+    final Response response = await client.get(uri, headers: _headers);
 
     if (response.statusCode != 200) {
-      throw http.ClientException('Failed to load user. Status: ${response.statusCode}', uri);
+      throw ClientException('Failed to load user. Status: ${response.statusCode}', uri);
     }
 
     // Decode returns dynamic, so cast it to the expected type.
@@ -162,13 +162,13 @@ class UserService {
   ///
   /// The payload can be large, so it is parsed in a background isolate.
   ///
-  /// Throws an [http.ClientException] if the response status is not 200.
+  /// Throws a [ClientException] if the response status is not 200.
   Future<List<User>> fetchUsers() async {
     final Uri uri = Uri.parse('https://api.example.com/users');
-    final http.Response response = await client.get(uri, headers: _headers);
+    final Response response = await client.get(uri, headers: _headers);
 
     if (response.statusCode != 200) {
-      throw http.ClientException('Failed to load users. Status: ${response.statusCode}', uri);
+      throw ClientException('Failed to load users. Status: ${response.statusCode}', uri);
     }
 
     final List<User> users = await compute(parseUsers, response.body);

@@ -21,7 +21,7 @@ Configure the environment and platform-specific permissions required for network
    ```
 2. Import the package in your Dart files:
    ```dart
-   import 'package:http/http.dart' as http;
+   import 'package:http/http.dart';
    ```
 3. Configure Android permissions by adding the Internet permission to `android/app/src/main/AndroidManifest.xml`:
    ```xml
@@ -144,7 +144,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:http/http.dart';
 
 import '../models/photo.dart';
 
@@ -154,7 +154,7 @@ class PhotoService {
   const new(this.client, {required this.authToken});
 
   /// The HTTP client used for all requests. Tests can pass a fake client.
-  final http.Client client;
+  final Client client;
 
   /// The bearer token sent in the authorization header.
   final String authToken;
@@ -163,10 +163,10 @@ class PhotoService {
   ///
   /// The list is large, so it is parsed in a background isolate.
   ///
-  /// Throws an [http.ClientException] if the response status is not 200.
+  /// Throws a [ClientException] if the response status is not 200.
   Future<List<Photo>> fetchPhotos() async {
     final Uri uri = Uri.parse('https://jsonplaceholder.typicode.com/photos');
-    final http.Response response = await client.get(
+    final Response response = await client.get(
       uri,
       headers: <String, String>{
         HttpHeaders.authorizationHeader: 'Bearer $authToken',
@@ -175,7 +175,7 @@ class PhotoService {
     );
 
     if (response.statusCode != 200) {
-      throw http.ClientException('Failed to load photos. Status: ${response.statusCode}', uri);
+      throw ClientException('Failed to load photos. Status: ${response.statusCode}', uri);
     }
 
     // Offload heavy parsing to a background isolate.
