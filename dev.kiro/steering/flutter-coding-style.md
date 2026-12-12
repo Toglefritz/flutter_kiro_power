@@ -1,16 +1,8 @@
 ---
-title: Flutter Coding Standards
-description: Standards for Flutter 3.50 and Dart 3.14 projects: platform baseline (material_ui, primary constructors), MVC architecture pattern, widget composition rules, state management with setState, strong typing, localization, and file organization conventions.
-tags:
-  - flutter
-  - dart
-  - mobile
-  - mvc
-  - material_ui
-  - dart-3.14
-  - coding-standards
+name: flutter-coding-style
+description: Flutter 3.50 and Dart 3.14 coding standards. Use when writing, editing, or reviewing Flutter or Dart code, including material_ui imports, primary constructors, MVC route/controller/view structure, setState state management, widget composition, navigation, strong typing, one class per file, JSON handling, localization with ARB files, linting, and testing.
+inclusion: auto
 ---
-
 
 # Flutter and Dart Coding Standards
 

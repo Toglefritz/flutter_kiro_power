@@ -1,7 +1,9 @@
 ---
-inclusion: fileMatch
-fileMatchPattern: "**/lib/**/*.dart"
+name: flutter-hot-reload
+description: Proactive hot reload rule for Flutter. Use after editing any Dart file under lib/ in a project with a running Flutter app, to decide when to call the hot_reload or hot_restart tools and when to skip them.
+inclusion: auto
 ---
+
 # Proactive Flutter Hot Reload Rule
 
 Adapted from the Flutter team's `flutter-hot-reload` rule in https://github.com/flutter/agent-plugins (BSD-3-Clause). The Kiro front matter above replaces the upstream `trigger: glob` front matter.

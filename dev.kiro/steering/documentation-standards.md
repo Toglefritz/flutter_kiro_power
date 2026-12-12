@@ -1,3 +1,9 @@
+---
+name: documentation-standards
+description: Documentation standards for all code. Use when writing, editing, or reviewing code in any language, including Dartdoc and JSDoc comments, file headers, algorithm explanations, API and database schema docs, error class docs, and test documentation.
+inclusion: auto
+---
+
 # Documentation Standards
 
 ## Philosophy

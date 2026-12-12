@@ -1,6 +1,9 @@
 ---
-inclusion: always
+name: flutter-official-tooling
+description: How to use the official Flutter team skills and the Dart MCP server bundled with this power, and how they rank against this project's conventions. Use when choosing between a bundled skill or Dart MCP tool and the project's own standards, or when running analysis, tests, or formatting through the Dart MCP server.
+inclusion: auto
 ---
+
 # Using the Official Flutter Skills and Dart MCP Server
 
 This power bundles skills and an MCP server from the Flutter team (see `THIRD_PARTY_NOTICES.md`). They are general-purpose and do not know this project's conventions. `flutter-coding-style.md` always wins.
