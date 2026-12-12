@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "flutter-development",
   "version": "0.1.0",
-  "description": "Conventions and tooling for building Flutter applications: MVC architecture, strong typing, localization, and cloud sandbox setup.",
+  "description": "Opinionated Flutter conventions for AI agents: MVC for every screen, explicit strong typing, no inline strings, hand-written JSON serialization, and Dartdoc on every declaration. Bundles steering guides, skills, and the Dart MCP server. The coding-style guides override code samples in the bundled official skills.",
   "author": {
     "name": "Scott Hatfield"
   },

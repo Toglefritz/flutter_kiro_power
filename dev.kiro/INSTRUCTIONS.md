@@ -21,3 +21,13 @@ Conventions and tooling for building Flutter applications.
 ## Precedence
 
 The `flutter-coding-style` documents (`flutter-coding-style`, `flutter-mvc-architecture`, `flutter-widget-composition`, `flutter-localization`, and `flutter-json-serialization`) override code samples in the official skills.
+
+## Which guide to use
+
+- Creating or changing a screen, route, controller, or view: `flutter-mvc-architecture`, then `flutter-widget-composition`.
+- Adding or changing user-facing text: `flutter-localization`.
+- Writing a model that is parsed from or sent as JSON: `flutter-json-serialization`.
+- Writing or reviewing any Dart code: `flutter-coding-style` and `documentation-standards-dart`.
+- Choosing between a bundled official skill or Dart MCP tool and the project's conventions: `flutter-official-tooling`.
+- Scaffolding an app or screen, generating tests, or sorting ARB and enum files: skill `flutter-splendid-cli`.
+- Working in a cloud session where `flutter` or `dart` is missing: skill `flutter-sandbox-setup`.
