@@ -6,11 +6,11 @@ inclusion: auto
 
 # Using the Official Flutter Skills and Dart MCP Server
 
-This power bundles skills and an MCP server from the Flutter team (see `THIRD_PARTY_NOTICES.md`). They are general-purpose and do not know this project's conventions. `flutter-coding-style.md` always wins.
+This power bundles skills and an MCP server from the Flutter team (see `THIRD_PARTY_NOTICES.md`). They are general-purpose and do not know this project's conventions. The Flutter coding standards always win: `flutter-coding-style.md` and its topic documents (`flutter-mvc-architecture.md`, `flutter-widget-composition.md`, `flutter-localization.md`, and `flutter-json-serialization.md`).
 
 ## Precedence
 
-- The bundled skills teach their procedure (what to test, which tools to call, how to diagnose). Their code samples have been rewritten to follow `flutter-coding-style.md`. If a sample still differs from the steering document, for example after an upstream skill is added or updated, follow the steering document. Typical differences:
+- The bundled skills teach their procedure (what to test, which tools to call, how to diagnose). Their code samples have been rewritten to follow the Flutter coding standards. If a sample still differs from the steering document, for example after an upstream skill is added or updated, follow the steering document. Typical differences:
   - `package:flutter/material.dart` imports. Use `package:material_ui/material_ui.dart`.
   - `ClassName(...)` constructors. Use `new(...)` primary constructors.
   - Untyped locals, `final x = ...`. Declare local variable types.

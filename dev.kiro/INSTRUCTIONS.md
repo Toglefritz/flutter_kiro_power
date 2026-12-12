@@ -5,7 +5,12 @@ Conventions and tooling for building Flutter applications.
 ## What it covers
 
 - Steering
-  - `flutter-coding-style`: platform baseline, MVC with Route/Controller/View, `setState` state management, strong typing, widget composition, localization, JSON handling, file organization, and testing.
+  - `flutter-coding-style`: platform baseline, strong typing, linting, file organization, and testing.
+  - `flutter-mvc-architecture`: MVC with Route/Controller/View, `setState` state management, and navigation.
+  - `flutter-widget-composition`: widget classes instead of helper methods, extraction, and spacing.
+  - `flutter-localization`: localized strings, ARB files, and `flutter gen-l10n`.
+  - `flutter-json-serialization`: `fromJson` and `toJson` without code generation.
+  - `documentation-standards`: general documentation rules, with `documentation-standards-dart`, `-typescript`, and `-sql` for each language.
   - `flutter-official-tooling`: how the official Flutter skills and the Dart MCP server fit under the coding style, and which upstream skills are left out.
   - `flutter-hot-reload`: triggers hot reload after edits under `lib/`.
 - Skills from the Flutter team: widget tests, integration tests, widget previews, responsive layouts, layout error fixes, manual JSON serialization, and the `http` package.
@@ -15,4 +20,4 @@ Conventions and tooling for building Flutter applications.
 
 ## Precedence
 
-`flutter-coding-style` overrides code samples in the official skills.
+The `flutter-coding-style` documents (`flutter-coding-style`, `flutter-mvc-architecture`, `flutter-widget-composition`, `flutter-localization`, and `flutter-json-serialization`) override code samples in the official skills.
